@@ -415,6 +415,7 @@ function renderToast(payload) {
 
   let timerSpan = null;
   let timer = null;
+  let autoCloseTimer = null;
   if (payload.showTimer) {
     timerSpan = document.createElement('span');
     timerSpan.className = 'toast-timer';
@@ -486,11 +487,20 @@ function renderToast(payload) {
 
   close.onclick = function () {
     if (timer) clearInterval(timer);
+    if (autoCloseTimer) clearTimeout(autoCloseTimer);
     container.remove();
     if (payload.cancelable) {
       chrome.runtime.sendMessage({ action: 'cancelAnalysis' });
     }
   };
+
+  // 自动选点完成后自动关闭气泡
+  if (payload.autoClose > 0) {
+    autoCloseTimer = setTimeout(function () {
+      if (timer) clearInterval(timer);
+      container.remove();
+    }, payload.autoClose);
+  }
 
   if (payload.showTimer && timerSpan) {
     let seconds = 0;
@@ -515,7 +525,8 @@ async function showToast(message, options = {}) {
     message: String(message || ''),
     meta: Array.isArray(options.meta) ? options.meta : [],
     showTimer: !!options.showTimer,
-    cancelable: !!options.cancelable
+    cancelable: !!options.cancelable,
+    autoClose: Number(options.autoClose) > 0 ? Number(options.autoClose) : 0
   };
 
   const tabId = await getCurrentTabId().catch(() => null);
@@ -687,7 +698,9 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         const outcome = await performAnalysis();
         await showToast(outcome.text, {
           state: 'result',
-          meta: buildToastMeta(outcome)
+          meta: buildToastMeta(outcome),
+          // 自动选点成功后 3 秒自动关闭
+          autoClose: outcome.pin && outcome.pin.ok ? 3000 : 0
         });
         chrome.runtime.sendMessage({
           action: 'analysisComplete',
@@ -739,7 +752,8 @@ chrome.commands.onCommand.addListener(async (command) => {
       const outcome = await performAnalysis();
       await showToast(outcome.text, {
         state: 'result',
-        meta: buildToastMeta(outcome)
+        meta: buildToastMeta(outcome),
+        autoClose: outcome.pin && outcome.pin.ok ? 3000 : 0
       });
 
     } catch (error) {
