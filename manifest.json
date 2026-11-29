@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "地理探索助手",
-  "version": "2.2",
+  "version": "2.3",
   "description": "帮助分析地理位置特征的浏览器插件",
   "permissions": [
     "activeTab",
@@ -45,10 +45,5 @@
         "*://*.google.com/*"
       ]
     }
-  ],
-  "commands": {
-    "analyze-location": {
-      "description": "分析当前位置"
-    }
-  }
+  ]
 }

@@ -19,37 +19,6 @@ function showToast(message) {
   toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
 }
 
-// 把 KeyboardEvent 规范成展示用的键名，例如 Q、1、F5、Space
-function eventKeyName(event) {
-  if (event.code && /^Key[A-Z]$/.test(event.code)) return event.code.slice(3);
-  if (event.code && /^Digit\d$/.test(event.code)) return event.code.slice(5);
-  if (event.code && /^F\d{1,2}$/.test(event.code)) return event.code;
-
-  const named = {
-    Space: 'Space',
-    Enter: 'Enter',
-    Escape: 'Esc',
-    Tab: 'Tab',
-    ArrowUp: 'Up',
-    ArrowDown: 'Down',
-    ArrowLeft: 'Left',
-    ArrowRight: 'Right',
-    Backquote: '`',
-    Minus: '-',
-    Equal: '=',
-    BracketLeft: '[',
-    BracketRight: ']',
-    Backslash: '\\',
-    Semicolon: ';',
-    Quote: "'",
-    Comma: ',',
-    Period: '.',
-    Slash: '/'
-  };
-
-  return named[event.code] || (event.key ? event.key.toUpperCase() : '');
-}
-
 document.addEventListener('DOMContentLoaded', async () => {
   const apiUrlInput = document.getElementById('apiUrl');
   const apiKeyInput = document.getElementById('apiKey');
@@ -60,7 +29,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const autoPinInput = document.getElementById('autoPin');
   const autoAnalyzeInput = document.getElementById('autoAnalyze');
   const floatInput = document.getElementById('showFloatButton');
-  const shortcutInput = document.getElementById('shortcut');
 
   // 渲染接口格式选项
   for (const option of FORMAT_OPTIONS) {
@@ -73,7 +41,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 加载保存的设置
   const saved = await chrome.storage.local.get([
     'apiKey', 'apiUrl', 'model', 'apiFormat',
-    'autoPin', 'autoAnalyze', 'showFloatButton', 'shortcut', 'maxTokens'
+    'autoPin', 'autoAnalyze', 'showFloatButton', 'maxTokens'
   ]);
 
   if (saved.apiKey) apiKeyInput.value = saved.apiKey;
@@ -84,7 +52,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   autoPinInput.checked = saved.autoPin !== false;
   autoAnalyzeInput.checked = saved.autoAnalyze !== false;
   floatInput.checked = saved.showFloatButton !== false;
-  shortcutInput.value = saved.shortcut || '';
 
   // 实时显示最终会请求哪个地址，方便排查配置
   function updateHint() {
@@ -115,38 +82,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   formatSelect.addEventListener('change', updateHint);
   updateHint();
 
-  // 快捷键录制：聚焦后按下组合键
-  shortcutInput.addEventListener('keydown', (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-
-    if (event.key === 'Escape') {
-      shortcutInput.value = '';
-      shortcutInput.blur();
-      return;
-    }
-
-    // 只按了修饰键，继续等待真正的键
-    if (['Control', 'Shift', 'Alt', 'Meta'].includes(event.key)) return;
-
-    const key = eventKeyName(event);
-    if (!key) return;
-
-    const modifiers = [];
-    if (event.ctrlKey) modifiers.push('Ctrl');
-    if (event.altKey) modifiers.push('Alt');
-    if (event.shiftKey) modifiers.push('Shift');
-    if (event.metaKey) modifiers.push('Cmd');
-
-    if (modifiers.length === 0 && !/^F\d{1,2}$/.test(key)) {
-      showToast('至少需要一个 Ctrl / Alt / Cmd 修饰键');
-      return;
-    }
-
-    shortcutInput.value = modifiers.concat(key).join('+');
-    shortcutInput.blur();
-  });
-
   function readForm() {
     return {
       apiKey: apiKeyInput.value.trim(),
@@ -156,7 +91,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       autoPin: autoPinInput.checked,
       autoAnalyze: autoAnalyzeInput.checked,
       showFloatButton: floatInput.checked,
-      shortcut: shortcutInput.value.trim(),
       maxTokens: Number(maxTokensInput.value) || 0
     };
   }

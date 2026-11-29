@@ -1,8 +1,8 @@
 /**
- * 页面内悬浮识别按钮 + 页面级快捷键
+ * 页面内悬浮识别按钮
  *
  * 只在 tuxun.fun / google.com 上生效（见 manifest 的 content_scripts）。
- * 点击按钮或按下快捷键后，通知后台执行「截图 -> AI 分析 -> 自动选点」。
+ * 点击按钮后通知后台执行「截图 -> AI 分析 -> 自动选点」。
  */
 (function () {
   if (window.__tuxunAiFloatLoaded) return;
@@ -18,67 +18,10 @@
   let button = null;
   let running = false;
   let fallbackTimer = null;
-  let settings = { showFloatButton: true, shortcut: '' };
-
-  function eventKeyName(event) {
-    if (event.code && /^Key[A-Z]$/.test(event.code)) return event.code.slice(3);
-    if (event.code && /^Digit\d$/.test(event.code)) return event.code.slice(5);
-    if (event.code && /^F\d{1,2}$/.test(event.code)) return event.code;
-
-    const named = {
-      Space: 'Space',
-      Enter: 'Enter',
-      Escape: 'Esc',
-      Tab: 'Tab',
-      ArrowUp: 'Up',
-      ArrowDown: 'Down',
-      ArrowLeft: 'Left',
-      ArrowRight: 'Right',
-      Backquote: '`',
-      Minus: '-',
-      Equal: '=',
-      BracketLeft: '[',
-      BracketRight: ']',
-      Backslash: '\\',
-      Semicolon: ';',
-      Quote: "'",
-      Comma: ',',
-      Period: '.',
-      Slash: '/'
-    };
-
-    return named[event.code] || (event.key ? event.key.toUpperCase() : '');
-  }
-
-  function parseShortcut(value) {
-    const text = String(value || '').trim();
-    if (!text) return null;
-
-    const parts = text.split('+').map(function (part) { return part.trim(); }).filter(Boolean);
-    if (parts.length < 2) return null;
-
-    const key = parts.pop();
-    return {
-      key: key,
-      ctrl: parts.indexOf('Ctrl') !== -1,
-      alt: parts.indexOf('Alt') !== -1,
-      shift: parts.indexOf('Shift') !== -1,
-      meta: parts.indexOf('Cmd') !== -1 || parts.indexOf('Meta') !== -1
-    };
-  }
-
-  function matchesShortcut(event, combo) {
-    if (!combo) return false;
-    if (event.ctrlKey !== combo.ctrl) return false;
-    if (event.altKey !== combo.alt) return false;
-    if (event.shiftKey !== combo.shift) return false;
-    if (event.metaKey !== combo.meta) return false;
-    return eventKeyName(event) === combo.key;
-  }
+  let settings = { showFloatButton: true };
 
   function ensureButton() {
     if (button && document.body && document.body.contains(button)) {
-      updateButtonTitle();
       return;
     }
     if (!document.body) return;
@@ -97,14 +40,8 @@
       }
     });
 
-    updateButtonTitle();
+    button.title = 'AI 识别位置';
     document.body.appendChild(button);
-  }
-
-  function updateButtonTitle() {
-    if (!button) return;
-    const suffix = settings.shortcut ? '（' + settings.shortcut + '）' : '';
-    button.title = 'AI 识别位置' + suffix;
   }
 
   function removeButton() {
@@ -152,27 +89,19 @@
     } else {
       removeButton();
     }
-    updateButtonTitle();
   }
 
-  chrome.storage.local.get(['showFloatButton', 'shortcut']).then(function (saved) {
+  chrome.storage.local.get(['showFloatButton']).then(function (saved) {
     settings.showFloatButton = saved.showFloatButton !== false;
-    settings.shortcut = saved.shortcut || '';
     applySettings();
   }).catch(function () {});
 
   chrome.storage.onChanged.addListener(function (changes, area) {
     if (area !== 'local') return;
-    let changed = false;
     if (changes.showFloatButton) {
       settings.showFloatButton = changes.showFloatButton.newValue !== false;
-      changed = true;
+      applySettings();
     }
-    if (changes.shortcut) {
-      settings.shortcut = changes.shortcut.newValue || '';
-      changed = true;
-    }
-    if (changed) applySettings();
   });
 
   chrome.runtime.onMessage.addListener(function (message) {
@@ -180,17 +109,6 @@
       setRunning(message.state === 'running');
     }
   });
-
-  window.addEventListener('keydown', function (event) {
-    if (event.isComposing) return;
-    const combo = parseShortcut(settings.shortcut);
-    if (!combo) return;
-    if (!matchesShortcut(event, combo)) return;
-
-    event.preventDefault();
-    event.stopPropagation();
-    startAnalysis();
-  }, true);
 
   // ---- 换图自动识别 ----
   // page-hook.js 在主世界检测到 panoId / round 变化时用 postMessage 广播
