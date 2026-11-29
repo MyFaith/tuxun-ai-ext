@@ -191,4 +191,51 @@
     event.stopPropagation();
     startAnalysis();
   }, true);
+
+  // ---- 换图自动识别 ----
+  // page-hook.js 在主世界检测到 panoId / round 变化时用 postMessage 广播
+  const AUTO_ANALYZE_DELAY = 2000;
+  let autoTimer = null;
+  let lastAutoKey = '';
+
+  function scheduleAutoAnalyze(panoId, round) {
+    if (!panoId) return;
+
+    const key = String(panoId) + '|' + String(round === null || round === undefined ? '' : round);
+    if (key === lastAutoKey) return;
+    lastAutoKey = key;
+
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(function () {
+      runAutoAnalyze(key, 0);
+    }, AUTO_ANALYZE_DELAY);
+  }
+
+  function runAutoAnalyze(key, attempt) {
+    chrome.storage.local.get(['autoAnalyze']).then(function (saved) {
+      if (saved.autoAnalyze === false) return;
+      if (document.hidden) return;
+
+      const sending = chrome.runtime.sendMessage({ action: 'analyze' });
+      if (!sending || typeof sending.then !== 'function') return;
+
+      sending.then(function (response) {
+        // 上一次识别还没结束，等一会儿再试
+        if (response && response.busy && attempt < 2) {
+          setTimeout(function () {
+            runAutoAnalyze(key, attempt + 1);
+          }, 3000);
+        }
+      }).catch(function () {});
+    }).catch(function () {});
+  }
+
+  window.addEventListener('message', function (event) {
+    if (event.source !== window) return;
+
+    const data = event.data;
+    if (!data || data.source !== 'tuxun-ai' || data.type !== 'pano-changed') return;
+
+    scheduleAutoAnalyze(data.panoId, data.round);
+  });
 })();

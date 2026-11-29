@@ -58,6 +58,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const formatSelect = document.getElementById('apiFormat');
   const endpointHint = document.getElementById('endpointHint');
   const autoPinInput = document.getElementById('autoPin');
+  const autoAnalyzeInput = document.getElementById('autoAnalyze');
   const floatInput = document.getElementById('showFloatButton');
   const shortcutInput = document.getElementById('shortcut');
 
@@ -72,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 加载保存的设置
   const saved = await chrome.storage.local.get([
     'apiKey', 'apiUrl', 'model', 'apiFormat',
-    'autoPin', 'showFloatButton', 'shortcut', 'maxTokens'
+    'autoPin', 'autoAnalyze', 'showFloatButton', 'shortcut', 'maxTokens'
   ]);
 
   if (saved.apiKey) apiKeyInput.value = saved.apiKey;
@@ -81,6 +82,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (saved.maxTokens) maxTokensInput.value = saved.maxTokens;
   formatSelect.value = saved.apiFormat || FORMATS.AUTO;
   autoPinInput.checked = saved.autoPin !== false;
+  autoAnalyzeInput.checked = saved.autoAnalyze !== false;
   floatInput.checked = saved.showFloatButton !== false;
   shortcutInput.value = saved.shortcut || '';
 
@@ -152,6 +154,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       model: modelInput.value.trim(),
       apiFormat: formatSelect.value,
       autoPin: autoPinInput.checked,
+      autoAnalyze: autoAnalyzeInput.checked,
       showFloatButton: floatInput.checked,
       shortcut: shortcutInput.value.trim(),
       maxTokens: Number(maxTokensInput.value) || 0
