@@ -1,10 +1,18 @@
 {
   "manifest_version": 3,
   "name": "地理探索助手",
-  "version": "1.0",
+  "version": "2.0",
   "description": "帮助分析地理位置特征的浏览器插件",
-  "permissions": ["activeTab", "storage", "scripting", "tabs", "desktopCapture"],
-  "host_permissions": ["*://*.tuxun.fun/*", "*://*.google.com/*"],
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting",
+    "tabs",
+    "desktopCapture"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
   "action": {
     "default_popup": "popup.html"
   },
@@ -12,10 +20,30 @@
     "service_worker": "background.js",
     "type": "module"
   },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.tuxun.fun/*",
+        "*://*.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "styles/float-button.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
   "web_accessible_resources": [
     {
-      "resources": ["styles/toast.css"],
-      "matches": ["*://*.tuxun.fun/*", "*://*.google.com/*"]
+      "resources": [
+        "styles/toast.css"
+      ],
+      "matches": [
+        "*://*.tuxun.fun/*",
+        "*://*.google.com/*"
+      ]
     }
   ],
   "commands": {
