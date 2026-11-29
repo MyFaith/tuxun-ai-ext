@@ -9,68 +9,75 @@
   <div class="app">
     <header class="app-header">
       <div class="app-logo">🌍</div>
-      <div>
+      <div class="app-titles">
         <h1>地理探索助手</h1>
         <p>看图猜点 · AI 视觉定位</p>
       </div>
     </header>
 
     <section class="card">
-      <div class="card-title">接口配置</div>
-      <div class="field">
-        <label for="apiUrl">API 域名</label>
-        <input type="text" id="apiUrl" placeholder="https://api.openai.com" spellcheck="false" autocomplete="off">
+      <div class="card-header">
+        <h2 class="card-title">接口配置</h2>
       </div>
-      <div class="field">
-        <label for="apiKey">API Key</label>
-        <input type="password" id="apiKey" placeholder="sk-... / x-api-key" spellcheck="false" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="apiFormat">接口格式</label>
-        <select id="apiFormat"></select>
-        <div class="hint" id="endpointHint"></div>
-      </div>
-      <div class="grid-2">
+      <div class="card-content">
         <div class="field">
-          <label for="model">模型</label>
-          <input type="text" id="model" placeholder="gpt-4o-mini" spellcheck="false" autocomplete="off">
+          <label for="apiUrl">API 域名</label>
+          <input type="text" id="apiUrl" placeholder="https://api.openai.com" spellcheck="false" autocomplete="off">
         </div>
         <div class="field">
-          <label for="maxTokens">最大输出</label>
-          <input type="number" id="maxTokens" min="256" max="131072" step="1024" placeholder="32768">
+          <label for="apiKey">API Key</label>
+          <input type="password" id="apiKey" placeholder="sk-... / x-api-key" spellcheck="false" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="apiFormat">接口格式</label>
+          <select id="apiFormat"></select>
+          <div class="hint" id="endpointHint"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <label for="model">模型</label>
+            <input type="text" id="model" placeholder="gpt-4o-mini" spellcheck="false" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="maxTokens">最大输出</label>
+            <input type="number" id="maxTokens" min="256" max="131072" step="1024" placeholder="32768">
+          </div>
         </div>
       </div>
     </section>
 
     <section class="card">
-      <div class="card-title">使用方式</div>
-      <label class="switch-row">
-        <span class="switch-text">
-          <strong>页面悬浮按钮</strong>
-          <small>在支持的页面右下角显示识别按钮</small>
-        </span>
-        <input type="checkbox" id="showFloatButton" class="switch">
-      </label>
-      <label class="switch-row">
-        <span class="switch-text">
-          <strong>自动选点</strong>
-          <small>识别后在图寻对局页自动提交坐标</small>
-        </span>
-        <input type="checkbox" id="autoPin" class="switch">
-      </label>
-      <label class="switch-row">
-        <span class="switch-text">
-          <strong>换图自动识别</strong>
-          <small>检测到进入新地图时自动开始分析</small>
-        </span>
-        <input type="checkbox" id="autoAnalyze" class="switch">
-      </label>
-
+      <div class="card-header">
+        <h2 class="card-title">使用方式</h2>
+      </div>
+      <div class="card-content">
+        <label class="switch-row">
+          <span class="switch-text">
+            <strong>页面悬浮按钮</strong>
+            <small>在支持的页面右下角显示识别按钮</small>
+          </span>
+          <input type="checkbox" id="showFloatButton" class="switch">
+        </label>
+        <label class="switch-row">
+          <span class="switch-text">
+            <strong>自动选点</strong>
+            <small>识别后在图寻对局页自动提交坐标</small>
+          </span>
+          <input type="checkbox" id="autoPin" class="switch">
+        </label>
+        <label class="switch-row">
+          <span class="switch-text">
+            <strong>换图自动识别</strong>
+            <small>检测到进入新地图时自动开始分析</small>
+          </span>
+          <input type="checkbox" id="autoAnalyze" class="switch">
+        </label>
+      </div>
     </section>
 
     <div class="actions">
       <button id="analyzeButton" class="btn btn-primary">开始分析位置</button>
-      <button id="saveSettings" class="btn btn-ghost">保存</button>
+      <button id="saveSettings" class="btn btn-outline">保存</button>
     </div>
   </div>
 

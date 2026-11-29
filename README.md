@@ -191,7 +191,7 @@ tuxun/
 ├── providers.js           # 多接口格式适配层（拼地址 / 拼请求体 / 解析响应）
 ├── tuxun.js               # 图寻自动选点（坐标解析 + 调用选点/提交接口）
 ├── styles/
-│   ├── popup.css          # 设置面板样式
+│   ├── popup.css          # 设置面板样式（shadcn/ui 风格：CSS 变量 + 中性色板）
 │   ├── float-button.css   # 页面悬浮按钮样式
 │   └── toast.css          # 结果提示样式
 └── README.md              # 项目说明
