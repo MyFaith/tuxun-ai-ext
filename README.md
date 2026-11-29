@@ -168,7 +168,12 @@
 | 挑战 `/challenge` / 1v1 `/solo` | WebSocket 的 `data.game.rounds[最后一项]` 里 `panoId` + `round` 变化 |
 | 首次进入 | 普通 API 响应 `challenge/getGameInfo`、`solo/get` 的 `data.rounds` |
 
-实现上，`page-hook.js` 在主世界同时挂了 WebSocket 消息监听、XHR 和 fetch 响应监听，提取到新的 panoId 时用 `window.postMessage` 广播；`content.js` 收到后延迟 2 秒（等街景渲染）再触发分析。
+实现上分两条路：
+
+1. `page-hook.js` 在主世界挂了 WebSocket 消息监听、XHR 和 fetch 响应监听，提取到新 panoId 时用 `window.postMessage` 广播
+2. `content.js` 另用 `PerformanceObserver` 观察 `/mapProxy/getPanoInfo`、`getTuxunPanoInfo`、`getQQPanoInfo` 这类街景信息请求（站点只在加载本回合街景时请求，移动视角不会触发），作为主世界钩子失效时的兜底
+
+两条路都按 panoId 去重，收到信号后延迟 2.5 秒（等街景渲染）再触发分析。页面 Console 里能看到 `[tuxun-ai] 检测到换图: <panoId>` 和 `[tuxun-ai] 开始自动识别`。
 
 注意：
 

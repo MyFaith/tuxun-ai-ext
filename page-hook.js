@@ -31,6 +31,7 @@
     lastPanoId = info.panoId;
     lastRound = info.round;
     window.__tuxunExtPano = info;
+    console.log('[tuxun-ai] 检测到换图:', info.panoId, info.round === null ? '' : ('#' + info.round));
 
     try {
       window.postMessage({
@@ -81,6 +82,18 @@
     return null;
   }
 
+  // 结构化提取失败时，退化为扫描文本里最后一个 panoId
+  function extractPanoFromText(text) {
+    const matched = String(text).match(/"panoId"\s*:\s*"([^"]+)"/g);
+    if (!matched || !matched.length) return null;
+
+    const last = matched[matched.length - 1];
+    const value = /"panoId"\s*:\s*"([^"]+)"/.exec(last);
+    if (!value || !value[1]) return null;
+
+    return { panoId: value[1], round: null };
+  }
+
   function inspectText(text) {
     if (typeof text !== 'string' || text.indexOf('panoId') === -1) return;
 
@@ -88,9 +101,12 @@
     try {
       parsed = JSON.parse(text);
     } catch (error) {
+      const fallback = extractPanoFromText(text);
+      if (fallback) report(fallback);
       return;
     }
-    const info = extractPano(parsed);
+
+    const info = extractPano(parsed) || extractPanoFromText(text);
     if (info) report(info);
   }
 

@@ -112,28 +112,29 @@
 
   // ---- 换图自动识别 ----
   // page-hook.js 在主世界检测到 panoId / round 变化时用 postMessage 广播
-  const AUTO_ANALYZE_DELAY = 2000;
+  const AUTO_ANALYZE_DELAY = 2500;
+  const triggeredPano = new Set();
   let autoTimer = null;
-  let lastAutoKey = '';
 
-  function scheduleAutoAnalyze(panoId, round) {
+  function scheduleAutoAnalyze(panoId, source) {
     if (!panoId) return;
+    if (triggeredPano.has(panoId)) return;
 
-    const key = String(panoId) + '|' + String(round === null || round === undefined ? '' : round);
-    if (key === lastAutoKey) return;
-    lastAutoKey = key;
+    triggeredPano.add(panoId);
+    console.log('[tuxun-ai] 收到换图信号:', panoId, '来源:', source);
 
     clearTimeout(autoTimer);
     autoTimer = setTimeout(function () {
-      runAutoAnalyze(key, 0);
+      runAutoAnalyze(panoId, 0);
     }, AUTO_ANALYZE_DELAY);
   }
 
-  function runAutoAnalyze(key, attempt) {
+  function runAutoAnalyze(panoId, attempt) {
     chrome.storage.local.get(['autoAnalyze']).then(function (saved) {
       if (saved.autoAnalyze === false) return;
       if (document.hidden) return;
 
+      console.log('[tuxun-ai] 开始自动识别:', panoId);
       const sending = chrome.runtime.sendMessage({ action: 'analyze' });
       if (!sending || typeof sending.then !== 'function') return;
 
@@ -141,7 +142,7 @@
         // 上一次识别还没结束，等一会儿再试
         if (response && response.busy && attempt < 2) {
           setTimeout(function () {
-            runAutoAnalyze(key, attempt + 1);
+            runAutoAnalyze(panoId, attempt + 1);
           }, 3000);
         }
       }).catch(function () {});
@@ -149,11 +150,43 @@
   }
 
   window.addEventListener('message', function (event) {
-    if (event.source !== window) return;
-
     const data = event.data;
     if (!data || data.source !== 'tuxun-ai' || data.type !== 'pano-changed') return;
 
-    scheduleAutoAnalyze(data.panoId, data.round);
+    scheduleAutoAnalyze(data.panoId, 'websocket/api');
   });
+
+  // 兜底：主世界钩子没生效时，用资源加载记录里街景信息请求的 pano 参数判断换图
+  // 站点只在"加载本回合街景"时请求 getPanoInfo，移动视角不会触发
+  const PANO_API = /\/mapProxy\/(?:getPanoInfo|getTuxunPanoInfo|getQQPanoInfo)/;
+  const seenResourcePano = new Set();
+
+  function handleResource(url) {
+    if (!url || !PANO_API.test(url)) return;
+
+    const matched = /[?&]pano=([^&]+)/.exec(url);
+    if (!matched) return;
+
+    let panoId = matched[1];
+    try {
+      panoId = decodeURIComponent(panoId);
+    } catch (error) {
+      // 保留原始值
+    }
+
+    if (!panoId || seenResourcePano.has(panoId)) return;
+    seenResourcePano.add(panoId);
+    scheduleAutoAnalyze(panoId, 'resource');
+  }
+
+  if (typeof PerformanceObserver === 'function') {
+    try {
+      const observer = new PerformanceObserver(function (list) {
+        for (const entry of list.getEntries()) handleResource(entry.name);
+      });
+      observer.observe({ type: 'resource', buffered: true });
+    } catch (error) {
+      // 忽略
+    }
+  }
 })();
